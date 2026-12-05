@@ -19,10 +19,13 @@ properties:
 
 ## Installation procedure
 
-1. Copy directory random/ to moodle/mod/assign/submission/
+1. Copy directory random/ to moodle/public/mod/assign/submission/
+   (Moodle 5.1 and later) or to moodle/mod/assign/submission/
+   (Moodle 5.0 and earlier).
 
 2. If needed, add your language. Language files are located in
-   moodle/mod/assign/submission/random/lang
+   mod/assign/submission/random/lang (under moodle/public/ for
+   Moodle 5.1 and later)
 
 ## Creation of an assignment
 

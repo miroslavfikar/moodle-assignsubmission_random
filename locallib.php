@@ -262,7 +262,7 @@ class assign_submission_random extends assign_submission_plugin {
                 if (!empty($files)) {
                     foreach ($files as $f) {
                         $url = file_encode_url($CFG->wwwroot.'/pluginfile.php', '/'.$this->assignment->get_context()->id.'/assignsubmission_random/inputfiles/'.$f->get_filename());
-                        $url_list_in[] = '<li><a href="'.$url.'">'.$f->get_filename().'</a></li>';
+                        $url_list_in[] = '<li><a href="'.s($url).'">'.s($f->get_filename()).'</a></li>';
                     }    
                 } 
                 
@@ -271,7 +271,7 @@ class assign_submission_random extends assign_submission_plugin {
                 if (!empty($files)) {
                     foreach ($files as $f) {
                         $url = file_encode_url($CFG->wwwroot.'/pluginfile.php', '/'.$this->assignment->get_context()->id.'/assignsubmission_random/outputfiles/'.$f->get_filename());
-                        $url_list_out[] = '<li><a href="'.$url.'">'.$f->get_filename().'</a></li>';
+                        $url_list_out[] = '<li><a href="'.s($url).'">'.s($f->get_filename()).'</a></li>';
                     }    
                 } 
 
@@ -319,14 +319,23 @@ class assign_submission_random extends assign_submission_plugin {
             }
             else
             {    
-                $record = $DB->get_record('assignsubmission_random', array('assignment' => $this->assignment->get_context()->id, 'userid' => $USER->id));
+                $instance = $this->assignment->get_instance();
+                $record = false;
+                if ($instance->teamsubmission) {
+                    $groups = groups_get_all_groups($this->assignment->get_course()->id, $USER->id, $instance->teamsubmissiongroupingid);
+                    if (count($groups) == 1) {
+                        $record = $DB->get_record('assignsubmission_random', array('assignment' => $instance->id, 'groupid' => reset($groups)->id));
+                    }
+                } else {
+                    $record = $DB->get_record('assignsubmission_random', array('assignment' => $instance->id, 'userid' => $USER->id));
+                }
                 if($record)
                     $filename = $record->file_assignment;
                 else
                     $filename = '';
                 if($filename) {
                     $url = file_encode_url($CFG->wwwroot.'/pluginfile.php', '/'.$this->assignment->get_context()->id.'/assignsubmission_random/inputfiles/'.$filename); 
-                    $o .= get_string('getassignment','assignsubmission_random','<a href="'.$url.'" target="_blank">'.get_string('getassignmenttext','assignsubmission_random').'</a>');
+                    $o .= get_string('getassignment','assignsubmission_random','<a href="'.s($url).'" target="_blank">'.get_string('getassignmenttext','assignsubmission_random').'</a>');
                 }
             }
             $o .= "\n</div>";
@@ -365,19 +374,19 @@ class assign_submission_random extends assign_submission_plugin {
             if(has_capability('mod/assign:grade', $context) && $record->file_assignment) {
                 $link .= '<ul>';
                 if($url_assignment) {
-                    $link .= '<li>'.get_string('responsefilesassignment','assignsubmission_random').'<a href="'.$url_assignment.'" target="_blank">'.$record->file_assignment.'</a></li>';
+                    $link .= '<li>'.get_string('responsefilesassignment','assignsubmission_random').'<a href="'.s($url_assignment).'" target="_blank">'.s($record->file_assignment).'</a></li>';
                     // Ak existuje aj subor s riesenim - zobraz ho 
                     $fs = get_file_storage();                    
                     $fullpath = '/'.$context->id.'/assignsubmission_random/outputfiles/0/'.$record->file_assignment;
                     if($file = $fs->get_file_by_hash(sha1($fullpath))) {
-                        $link .= '<li>'.get_string('responsefilessolution','assignsubmission_random').'<a href="'.$url_solution.'" target="_blank">'.$record->file_assignment.'</a></li>';  
+                        $link .= '<li>'.get_string('responsefilessolution','assignsubmission_random').'<a href="'.s($url_solution).'" target="_blank">'.s($record->file_assignment).'</a></li>';  
                     }
                 }                             
                 $link .= '</ul>';                                  
             }
             else {
                 if($url_assignment)
-                    $link .= '<a href="'.$url_assignment.'">'.$record->file_assignment.'</a>';  
+                    $link .= '<a href="'.s($url_assignment).'">'.s($record->file_assignment).'</a>';  
             }
         }
         return $link;
@@ -396,175 +405,6 @@ class assign_submission_random extends assign_submission_plugin {
         return true;
     }
    
-    // **************************** cca start ******************************
-    // Upgrade 
-    // **************************** cca start ******************************   
-    
-    /**
-     * Return true if this plugin can upgrade an old Moodle 2.2 assignment of this type
-     * and version.
-     * 
-     * @param string $type
-     * @param int $version
-     * @return bool True if upgrade is possible
-     */
-    public function can_upgrade($type, $version) {
-        if ($type == 'random') {
-            return true;
-        }
-        return false;
-    }
-    
-    /**
-     * Upgrade the settings from the old assignment 
-     * to the new plugin based one
-     * 
-     * @param context $oldcontext - the old assignment context
-     * @param stdClass $oldassignment - the old assignment data record
-     * @param string log record log events here
-     * @return bool Was it a success? (false will trigger rollback)
-     */
-    public function upgrade_settings(context $oldcontext, stdClass $oldassignment, & $log) {
-        global $DB;
-        
-        // Skopirovanie suborov so zadaniami a rieseniami do novej area files
-        // Zadania
-        $this->assignment->copy_area_files_for_upgrade($oldcontext->id, 'mod_assignment', 'inputfiles', 0, $this->assignment->get_context()->id, 'assignsubmission_random', 'inputfiles', 0);
-        // Riesenia
-        $this->assignment->copy_area_files_for_upgrade($oldcontext->id, 'mod_assignment', 'outputfiles', 0, $this->assignment->get_context()->id, 'assignsubmission_random', 'outputfiles', 0);     
-        
-        // ************************** upload start *****************************
-        // Odosielanie je na zaklade assignmenttype = upload, je potrebne aj to upradeovat 
-                              
-        $file_maxfilesubmissions = new stdClass();
-        $file_maxfilesubmissions->assignment = $this->assignment->get_instance()->id;
-        $file_maxfilesubmissions->plugin = 'file';
-        $file_maxfilesubmissions->subtype = 'assignsubmission';
-        $file_maxfilesubmissions->name = 'maxfilesubmissions';
-        $file_maxfilesubmissions->value = $oldassignment->var1;
-        $DB->insert_record('assign_plugin_config', $file_maxfilesubmissions);               
-
-        $file_maxsubmissionsizebytes = new stdClass();
-        $file_maxsubmissionsizebytes->assignment = $this->assignment->get_instance()->id;
-        $file_maxsubmissionsizebytes->plugin = 'file';
-        $file_maxsubmissionsizebytes->subtype = 'assignsubmission';
-        $file_maxsubmissionsizebytes->name = 'maxsubmissionsizebytes';
-        $file_maxsubmissionsizebytes->value = $oldassignment->maxbytes;
-        $DB->insert_record('assign_plugin_config', $file_maxsubmissionsizebytes);  
-               
-        // Nastavenie odovzd�vania zadan�: S�bory odovzdan�ch zadan�
-        $DB->set_field('assign_plugin_config', 'value', 1, array('assignment'=>$this->assignment->get_instance()->id, 'plugin'=>'file', 'subtype'=>'assignsubmission', 'name'=>'enabled'));
-        // Nastavenie odovzd�vania zadan�: Online text
-        $DB->set_field('assign_plugin_config', 'value', 1, array('assignment'=>$this->assignment->get_instance()->id, 'plugin'=>'onlinetext', 'subtype'=>'assignsubmission', 'name'=>'enabled'));
-        // Nastavenie odovzd�vania zadan�: Pozn�mky k hodnoteniam
-        $DB->set_field('assign_plugin_config', 'value', 1, array('assignment'=>$this->assignment->get_instance()->id, 'plugin'=>'comments', 'subtype'=>'assignsubmission', 'name'=>'enabled'));
-       
-        // ************************** upload stop *****************************
-
-        return true;
-    }
-     
-    /**
-     * Upgrade the submission from the old assignment to the new one
-     * 
-     * @global moodle_database $DB
-     * @param context $oldcontext The context of the old assignment
-     * @param stdClass $oldassignment The data record for the old oldassignment
-     * @param stdClass $oldsubmission The data record for the old submission
-     * @param stdClass $submission The data record for the new submission
-     * @param string $log Record upgrade messages in the log
-     * @return bool true or false - false will trigger a rollback
-     */
-    public function upgrade(context $oldcontext, stdClass $oldassignment, stdClass $oldsubmission, stdClass $submission, & $log) {
-        global $DB;   
-
-        // Vytvorenie triedy, do ktorej naplnim udaje zo starej tabulky mdl_assignment_submissions - pre random
-        $assignrandom = new stdClass();
-        // Udaje pre mdl_assignsubmission_random    
-        $assignrandom->assignment = $this->assignment->get_instance()->id;
-        $assignrandom->userid = $oldsubmission->userid;
-        $assignrandom->file_assignment = $oldsubmission->data1;
-        $assignrandom->date_save = time();        
-      
-        // Ulozenie udajov o priradenom zadani studentovi do novej tabulky mdl_assignsubmission_random
-        if (!$DB->insert_record('assignsubmission_random', $assignrandom) > 0) {
-            $log .= get_string('couldnotconvertsubmission', 'mod_assign', $submission->userid);
-            return false;
-        }
-      
-        // Vytvorenie triedy, do ktorej naplnim udaje zo starej tabulky mdl_assignment_submissions - pre upload     
-        $mdl_assignsubmission_file = new stdClass();
-        // Udaje pre mdl_assignsubmission_file    
-        $mdl_assignsubmission_file->assignment = $this->assignment->get_instance()->id;
-        $mdl_assignsubmission_file->submission = $submission->id;
-        //$mdl_assignsubmission_file->numfiles = $oldsubmission->numfiles;
-        // Zistenie poctu odovzdanych suborov (v predchadzajucej verzii nebol k dispozicii v tabulke)
-        $fs = get_file_storage(); 
-        $files = $fs->get_area_files($oldcontext->id, 'mod_assignment', 'submission');
-        //$mdl_assignsubmission_file->numfiles = count($files);
-
-        // Ulozenie udajov o priradenom zadani studentovi do novej tabulky mdl_assignsubmission_file
-        if (!$DB->insert_record('assignsubmission_file', $mdl_assignsubmission_file) > 0) {
-            $log .= get_string('couldnotconvertsubmission', 'mod_assign', $submission->userid);
-            return false;
-        }
-       
-        // Skopirovanie suborov s odovzdanymi rieseniami do novej area files
-        $this->assignment->copy_area_files_for_upgrade($oldcontext->id, 'mod_assignment', 'submission', $oldsubmission->id, $this->assignment->get_context()->id, 'assignsubmission_file', 'submission_files', $submission->id);        
-
-        // Nastavenia koment�ra: Koment�re
-        $DB->set_field('assign_plugin_config', 'value', 1, array('assignment'=>$this->assignment->get_instance()->id, 'plugin'=>'comments', 'subtype'=>'assignfeedback', 'name'=>'enabled'));
-
-        return true;
-    }
-    
-    // **************************** cca stop *******************************
-    // Upgrade 
-    // **************************** cca stop *******************************     
-    
-    // **************************** cca start ******************************
-    // Nepouzite
-    // **************************** cca start ******************************                                    
-
-    /**
-     * Load the submission object for a particular user, optionally creating it if required
-     * I don't want to have to do this, but it's private on the assign() class, so can't be used!
-     *
-     * @param int $userid The id of the user whose submission we want or 0 in which case USER->id is used
-     * @param bool $create optional Defaults to false. If set to true a new submission object will be created in the database
-     * @return stdClass The submission
-     */
-    public function get_user_submission_record($userid, $create) {
-        global $DB, $USER;
-        
-        if (!$userid) {
-            $userid = $USER->id;
-        }
-        // if the userid is not null then use userid
-        $submission = $DB->get_record('assign_submission', array('assignment'=>$this->assignment->get_instance()->id, 'userid'=>$userid));
-
-        if ($submission) {
-            return $submission;
-        }
-        if ($create) {
-            $submission = new stdClass();
-            $submission->assignment   = $this->assignment->get_instance()->id;
-            $submission->userid       = $userid;
-            $submission->timecreated = time();
-            $submission->timemodified = $submission->timecreated;
-
-            if ($this->assignment->get_instance()->submissiondrafts) {
-                $submission->status = ASSIGN_SUBMISSION_STATUS_DRAFT;
-            } else {
-                $submission->status = ASSIGN_SUBMISSION_STATUS_SUBMITTED;
-            }
-            $sid = $DB->insert_record('assign_submission', $submission);
-            $submission->id = $sid;
-            return $submission;
-        }
-        return false;
-    }
-      
     /**
      * Always return false because only active if exist submission
      * @param stdClass $submission
@@ -592,52 +432,6 @@ class assign_submission_random extends assign_submission_plugin {
     public function is_open($userid=0) {
         return true;
     }
-
-    /**
-     */    
-    private function is_graded($userid) {
-        global $DB;
-
-        $instance = $this->assignment->get_instance();
-        $grade = $DB->get_record('assign_grades', array('assignment'=>$instance->id, 'userid'=>$userid));
-        if ($grade) {
-            return ($grade->grade !== NULL && $grade->grade >= 0);
-        }
-        return false;
-
-    }
-
-    /**
-     */
-    public function can_view_random($userid=0) {
-        global $DB, $USER; 
-
-        if(!$userid) {
-            $userid = $USER->id;
-        }
-        $instance = $this->assignment->get_instance();
-        $is_open = false;
-        if ($this->assignment->is_any_submission_plugin_enabled()) {
-            if($submission = $DB->get_record('assign_submission', array('assignment'=>$instance->id, 'userid'=>$userid))) {
-                $mode = $this->get_config('viewrandomlimit');
-                $time = time();
-                switch ($mode) {
-                    case 'grade' :  $is_open = !$this->is_graded($userid);
-                                    break;
-                    case 'final':  $is_open = $this->assignment->submissions_open();
-                                    break;
-                    case 'time'  :  $is_open = ($time <= $instance->duedate);
-                                    break;
-                    case 'submit'  :  $is_open = false;
-                                    break;
-                }
-            }
-        }
-        return !$is_open;
-    }
-    // **************************** cca stop *******************************
-    // Nepouzite 
-    // **************************** cca stop *******************************     
 
     /**
      * Get a list of file areas associated with the plugin configuration.

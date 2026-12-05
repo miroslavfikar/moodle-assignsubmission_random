@@ -47,18 +47,35 @@ function assignsubmission_random_pluginfile($course, $cm, context $context, $fil
     
     if ($filearea == 'inputfiles') {
         // Inputfiles
-        require_login();
-        
-        if (!has_capability('mod/assign:grade', $context)) {
-            require_capability('mod/assign:submit', $context);
-        }
+        require_login($course, false, $cm);
 
         $itemid = 0;
         $filename = array_pop($args);
 
+        if (!has_capability('mod/assign:grade', $context)) {
+            require_capability('mod/assign:submit', $context);
+
+            // Students may only download the file assigned to them (or to their team).
+            $assign = $DB->get_record('assign', array('id' => $cm->instance),
+                'id, teamsubmission, teamsubmissiongroupingid', MUST_EXIST);
+            if ($assign->teamsubmission) {
+                $groups = groups_get_all_groups($course->id, $USER->id, $assign->teamsubmissiongroupingid);
+                if (count($groups) != 1) {
+                    return false;
+                }
+                $conditions = array('assignment' => $assign->id, 'groupid' => reset($groups)->id);
+            } else {
+                $conditions = array('assignment' => $assign->id, 'userid' => $USER->id);
+            }
+            $assigned = $DB->get_field('assignsubmission_random', 'file_assignment', $conditions);
+            if ($assigned === false || $assigned !== $filename) {
+                return false;
+            }
+        }
+
     } elseif ($filearea == 'outputfiles') {
         // Outputfiles
-        require_login();
+        require_login($course, false, $cm);
         require_capability('mod/assign:grade', $context);
         
         $itemid = 0;

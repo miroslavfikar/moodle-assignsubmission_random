@@ -1,4 +1,19 @@
-2024-03-23  Miroslav Fikar  <miroslav.fikar@stuba.sk>
+2026-12-05  Miroslav Fikar  <miroslav.fikar@stuba.sk> 4.5.0
+
+	* lib.php students may download only the assignment file assigned
+	to them (or to their team); require_login() now checks course and
+	course module (visibility, availability, enrolment)
+	* locallib.php fix lookup of the student's assigned file (instance id
+	instead of context id, group lookup in team mode)
+	* locallib.php escape file names and URLs in generated HTML
+	* classes/privacy/provider.php privacy API implemented
+	* locallib.php removed unused code (Moodle 2.2 assignment upgrade,
+	unused helper methods)
+	* README.md install path for Moodle 5.1+ (public/ directory)
+	* ci.yml test with Moodle 4.5 LTS and 5.1-5.3, PHP 8.1-8.4
+	* version.php requires Moodle 4.5 or later
+
+2024-03-23  Miroslav Fikar  <miroslav.fikar@stuba.sk> 4.1.2
 
 	* locallib.php get rid of unused code with $_GET calls
 
