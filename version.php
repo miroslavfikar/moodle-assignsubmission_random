@@ -24,8 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026120503;
+$plugin->version   = 2026120504;
 $plugin->requires  = 2024100700;            // Moodle 4.5.
 $plugin->component = 'assignsubmission_random';
-$plugin->release   = "4.5.0 (Build 2026120503)";
+$plugin->release   = "4.5.1 (Build 2026120504)";
 $plugin->maturity  = MATURITY_STABLE;

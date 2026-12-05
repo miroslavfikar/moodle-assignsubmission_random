@@ -1,3 +1,12 @@
+2026-12-05  Miroslav Fikar  <miroslav.fikar@stuba.sk> 4.5.1
+
+	* all files: Moodle coding style (moodle-cs clean), English comments,
+	language strings sorted
+	* locallib.php view_header/view_summary split into helper methods,
+	behaviour unchanged
+	* version.php remove obsolete cron setting
+	* ci.yml fix MariaDB 11 health check
+
 2026-12-05  Miroslav Fikar  <miroslav.fikar@stuba.sk> 4.5.0
 
 	* lib.php students may download only the assignment file assigned
