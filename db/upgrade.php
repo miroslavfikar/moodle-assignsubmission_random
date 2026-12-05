@@ -48,5 +48,15 @@ function xmldb_assignsubmission_random_upgrade($oldversion) {
     
     }
 
+    if ($oldversion < 2026120501) {
+        // Fresh installs before this version missed the groupid field (install.xml).
+        $table = new xmldb_table('assignsubmission_random');
+        $field = new xmldb_field('groupid', XMLDB_TYPE_INTEGER, '10', null, null, null, '0', 'userid');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026120501, 'assignsubmission', 'random');
+    }
+
     return true;
 }

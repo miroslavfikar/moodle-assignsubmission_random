@@ -40,3 +40,5 @@ $string['assignment'] = 'Zadanie';
 $string['solution'] = 'Riešenie';
 $string['pluginname'] = 'Náhodné zadanie';
 $string['show_hide'] = 'Zobraziť/Skryť súbory náhodného zadania';
+$string['multipleteams'] = 'Nie ste členom práve jednej skupiny';
+$string['multipleteams_desc'] = 'Zadania sa odovzdávajú v skupinách. Na získanie zadania musíte byť členom práve jednej skupiny. Kontaktujte, prosím, vyučujúceho, aby upravil vaše členstvo v skupinách.';

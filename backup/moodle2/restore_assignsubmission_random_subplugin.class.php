@@ -65,16 +65,35 @@ class restore_assignsubmission_random_subplugin extends restore_subplugin {
 
         $data = (object)$data;
         $data->assignment = $this->get_new_parentid('assign');
-        $oldsubmissionid = $data->submission;
-        // the mapping is set in the restore for the core assign activity. When a submission node is processed
-        $data->submission = $this->get_mappingid('submission', $data->submission);
 
-        $exist = $DB->record_exists('assignsubmission_random', array('assignment' => $data->assignment, 'userid' => $data->userid));
-        if(!$exist) {
+        $userid = empty($data->userid) ? 0 : (int)$data->userid;
+        $groupid = empty($data->groupid) ? 0 : (int)$data->groupid;
+        if ($groupid) {
+            // Team record: map the group, skip if groups were not restored.
+            $data->groupid = $this->get_mappingid('group', $groupid);
+            $data->userid = 0;
+            if (!$data->groupid) {
+                return;
+            }
+        } else if ($userid) {
+            // Individual record: map the user, skip if users were not restored.
+            $data->userid = $this->get_mappingid('user', $userid);
+            $data->groupid = 0;
+            if (!$data->userid) {
+                return;
+            }
+        } else {
+            // Legacy team record without group information: unusable.
+            return;
+        }
+
+        $exist = $DB->record_exists('assignsubmission_random', array('assignment' => $data->assignment,
+            'userid' => $data->userid, 'groupid' => $data->groupid));
+        if (!$exist) {
+            unset($data->id);
             $DB->insert_record('assignsubmission_random', $data);
         }
-        
-        $this->add_related_files('assignsubmission_random', 'submission_random', 'submission', null, $oldsubmissionid);
+        // The assignment and solution files are config file areas, restored by mod_assign itself.
     }
 
 }

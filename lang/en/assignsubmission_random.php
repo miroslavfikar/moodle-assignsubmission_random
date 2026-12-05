@@ -47,3 +47,5 @@ $string['privacy:metadata:groupid'] = 'The ID of the group the file was assigned
 $string['privacy:metadata:file_assignment'] = 'The name of the assigned file.';
 $string['privacy:metadata:date_save'] = 'The time when the file was assigned.';
 $string['privacy:path'] = 'Random assignment';
+$string['multipleteams'] = 'Not a member of exactly one group';
+$string['multipleteams_desc'] = 'Assignments are submitted in groups. To receive your assignment you must be a member of exactly one group. Please contact your teacher to update your group membership.';

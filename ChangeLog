@@ -3,6 +3,11 @@
 	* lib.php students may download only the assignment file assigned
 	to them (or to their team); require_login() now checks course and
 	course module (visibility, availability, enrolment)
+	* db/install.xml add missing groupid field (team mode failed with a
+	database error on fresh installs); db/upgrade.php adds it where missing
+	* lang/en, lang/sk add missing multipleteams strings
+	* backup/restore team records (groupid) and map user and group ids;
+	assignment/solution files are restored by mod_assign (config areas)
 	* locallib.php fix lookup of the student's assigned file (instance id
 	instead of context id, group lookup in team mode)
 	* locallib.php escape file names and URLs in generated HTML

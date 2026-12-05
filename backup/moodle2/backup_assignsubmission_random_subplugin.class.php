@@ -42,31 +42,32 @@ class backup_assignsubmission_random_subplugin extends backup_subplugin {
      */
     protected function define_submission_subplugin_structure() {
 
-        // create XML elements
-        $subplugin = $this->get_subplugin_element(); // virtual optigroup element
+        // Create XML elements.
+        $subplugin = $this->get_subplugin_element(); // Virtual optigroup element.
         $subpluginwrapper = new backup_nested_element($this->get_recommended_name());
-        $subpluginelement = new backup_nested_element('submission_random', null, array('assignment','userid','file_assignment', 'date_save'));
+        $subpluginelement = new backup_nested_element('submission_random', null,
+            array('userid', 'groupid', 'file_assignment', 'date_save'));
 
-        // connect XML elements into the tree
+        // Connect XML elements into the tree.
         $subplugin->add_child($subpluginwrapper);
         $subpluginwrapper->add_child($subpluginelement);
 
-        // $assignid = $this->task->get_activityid();
-        // set source to populate the data
-        // $subpluginelement->set_source_table('assignsubmission_random', array(
-        //     'assignment' => backup::VAR_ACTIVITYID));
+        // Individual records belong to the user's submission, team records
+        // (userid = 0) to the group submission (userid = 0, groupid > 0).
         $sql = "SELECT ar.*
-        FROM {assignsubmission_random} ar
-        JOIN {assign_submission} asub ON (ar.userid = asub.userid AND ar.assignment = asub.assignment)
-        WHERE ar.assignment = ? AND asub.id = ?";
-        $subpluginelement->set_source_sql($sql, array(backup::VAR_ACTIVITYID,backup::VAR_PARENTID));
-        
-        // We only need to backup the files in the final pdf area, and the readonly page images - the others can be regenerated.
-        $subpluginelement->annotate_files('assignsubmission_random', 'outputfiles', null);
-        $subpluginelement->annotate_files('assignsubmission_random', 'inputfiles', null);
-        
-//        var_dump($subplugin);
-//        var_dump($subpluginelement);        
+                  FROM {assignsubmission_random} ar
+                  JOIN {assign_submission} asub ON asub.assignment = ar.assignment
+                 WHERE ar.assignment = ? AND asub.id = ?
+                   AND ((COALESCE(ar.groupid, 0) = 0 AND ar.userid > 0 AND ar.userid = asub.userid)
+                     OR (ar.groupid > 0 AND asub.userid = 0 AND ar.groupid = asub.groupid))";
+        $subpluginelement->set_source_sql($sql, array(backup::VAR_ACTIVITYID, backup::VAR_PARENTID));
+
+        $subpluginelement->annotate_ids('user', 'userid');
+        $subpluginelement->annotate_ids('group', 'groupid');
+
+        // The assignment and solution files are config file areas
+        // (get_config_file_areas()), backed up by mod_assign itself.
+
         return $subplugin;
     }
     
