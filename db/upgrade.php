@@ -32,9 +32,8 @@ function xmldb_assignsubmission_random_upgrade($oldversion) {
     global $DB;
     $dbman = $DB->get_manager();
 
-    if ($oldversion < 2020051400){
-
-	// add groupid field in order to be able to manage group submission
+    if ($oldversion < 2020051400) {
+        // Add the groupid field for team submissions.
 
         $table = new xmldb_table('assignsubmission_random');
         $field = new xmldb_field('groupid', XMLDB_TYPE_INTEGER, '10', null, !XMLDB_NOTNULL, null, 0, "userid");
@@ -45,7 +44,6 @@ function xmldb_assignsubmission_random_upgrade($oldversion) {
         }
 
         upgrade_plugin_savepoint(true, 2020051400, 'assignsubmission', 'random', false);
-    
     }
 
     if ($oldversion < 2026120501) {

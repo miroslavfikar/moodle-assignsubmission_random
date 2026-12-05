@@ -22,9 +22,10 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 $plugin->version   = 2026120503;
-$plugin->requires  = 2024100700;            // Moodle 4.5
+$plugin->requires  = 2024100700;            // Moodle 4.5.
 $plugin->component = 'assignsubmission_random';
 $plugin->release   = "4.5.0 (Build 2026120503)";
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->cron      = 0;

@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-
 /**
  * Strings for component 'assignsubmission_random', language 'en'
  *
@@ -23,29 +22,29 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-$string['enabled'] = 'Enabled'; 
-$string['enabled_help'] = 'If enabled, students get assignments randomly from a pool prepared by a teacher. Solutions can be provided for teachers.'; 
-$string['inputfiles'] = 'Assignments files';
-$string['inputfiles_help'] = 'Assignment files can be added ony by one or as a zip file. In the latter case unzip the file directly here and delete it afterwards. !<br />If there are solutions, the filenames have to match.';
-$string['outputfiles'] = 'Solutions files';
-$string['outputfiles_help'] = 'Solution files can be added ony by one or as a zip file. In the latter case unzip the file directly here and delete it afterwards. !<br />Solutions filenames  have to match with assignments.';
+$string['assignment'] = 'Assignment';
+$string['assignments'] = 'Assignments';
+$string['enabled'] = 'Enabled';
+$string['enabled_help'] = 'If enabled, students get assignments randomly from a pool prepared by a teacher. Solutions can be provided for teachers.';
 $string['getassignment'] = 'You can get the assignment {$a}.';
 $string['getassignmenttext'] = '<b>here</b>';
-$string['responsefilesassignment'] = 'Assignment file: ';
-$string['responsefilessolution'] = 'Solution file: ';
-$string['typerandom'] = 'Random assignment';
-$string['assignments'] = 'Assignments';
-$string['solutions'] = 'Solutions';
-$string['assignment'] = 'Assignment';
-$string['solution'] = 'Solution';
-$string['pluginname'] = 'Random assignment';
-$string['show_hide'] = 'Show/Hide assignment files';
-$string['privacy:metadata:tablesummary'] = 'Stores which random assignment file was assigned to a user or a group.';
-$string['privacy:metadata:assignment'] = 'The ID of the assignment.';
-$string['privacy:metadata:userid'] = 'The ID of the user the file was assigned to.';
-$string['privacy:metadata:groupid'] = 'The ID of the group the file was assigned to (team submissions).';
-$string['privacy:metadata:file_assignment'] = 'The name of the assigned file.';
-$string['privacy:metadata:date_save'] = 'The time when the file was assigned.';
-$string['privacy:path'] = 'Random assignment';
+$string['inputfiles'] = 'Assignments files';
+$string['inputfiles_help'] = 'Assignment files can be added ony by one or as a zip file. In the latter case unzip the file directly here and delete it afterwards. !<br />If there are solutions, the filenames have to match.';
 $string['multipleteams'] = 'Not a member of exactly one group';
 $string['multipleteams_desc'] = 'Assignments are submitted in groups. To receive your assignment you must be a member of exactly one group. Please contact your teacher to update your group membership.';
+$string['outputfiles'] = 'Solutions files';
+$string['outputfiles_help'] = 'Solution files can be added ony by one or as a zip file. In the latter case unzip the file directly here and delete it afterwards. !<br />Solutions filenames  have to match with assignments.';
+$string['pluginname'] = 'Random assignment';
+$string['privacy:metadata:assignment'] = 'The ID of the assignment.';
+$string['privacy:metadata:date_save'] = 'The time when the file was assigned.';
+$string['privacy:metadata:file_assignment'] = 'The name of the assigned file.';
+$string['privacy:metadata:groupid'] = 'The ID of the group the file was assigned to (team submissions).';
+$string['privacy:metadata:tablesummary'] = 'Stores which random assignment file was assigned to a user or a group.';
+$string['privacy:metadata:userid'] = 'The ID of the user the file was assigned to.';
+$string['privacy:path'] = 'Random assignment';
+$string['responsefilesassignment'] = 'Assignment file: ';
+$string['responsefilessolution'] = 'Solution file: ';
+$string['show_hide'] = 'Show/Hide assignment files';
+$string['solution'] = 'Solution';
+$string['solutions'] = 'Solutions';
+$string['typerandom'] = 'Random assignment';

@@ -16,20 +16,20 @@
 
 /**
  * This file contains the definition for the library class for random assignment plugin
- * 
- * This class provides all the functionality for the new assign module.  
+ *
+ * This class provides all the functionality for the new assign module.
  *
  * @package   assignsubmission_random
  * @copyright 2012 KIRP FCHPT STU in Bratislava {@link http://kirp.chtf.stuba.sk}
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/** Include submissionplugin.php */
-require_once($CFG->dirroot.'/mod/assign/submissionplugin.php');
-
 defined('MOODLE_INTERNAL') || die();
+
+require_once($CFG->dirroot . '/mod/assign/submissionplugin.php');
+
 /**
- * File areas for file submission assignment
+ * Maximum number of files and the file areas for assignments and solutions.
  */
 define('ASSIGNSUBMISSION_RANDOM_MAXFILES', 400);
 define('ASSIGNSUBMISSION_RANDOM_FILEAREA_IN', 'inputfiles');
@@ -37,21 +37,20 @@ define('ASSIGNSUBMISSION_RANDOM_FILEAREA_OUT', 'outputfiles');
 
 /**
  * library class for random assignment submission plugin extending submission plugin base class
- * 
+ *
  * @package   assignsubmission_random
  * @copyright 2012 KIRP FCHPT STU in Bratislava {@link http://kirp.chtf.stuba.sk}
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class assign_submission_random extends assign_submission_plugin {
-
-   /**
-    * get the name of the random assignment plugin
-    * @return string
-    */
+    /**
+     * get the name of the random assignment plugin
+     * @return string
+     */
     public function get_name() {
         return get_string('pluginname', 'assignsubmission_random');
-    }  
-    
+    }
+
     /**
      * Get the default setting for random assignment plugin
      *
@@ -59,42 +58,38 @@ class assign_submission_random extends assign_submission_plugin {
      * @return void
      */
     public function get_settings(MoodleQuickForm $mform) {
-        global $CFG, $COURSE;
+        global $COURSE;
 
-        $fileoptions = array('subdirs' => 0, 'maxbytes' => $COURSE->maxbytes, 'maxfiles' => 400);
-       
-        $mform->addElement('filemanager', 'inputfiles', get_string('inputfiles','assignsubmission_random'), null, $fileoptions ); 
-        $mform->addHelpButton('inputfiles', 'inputfiles','assignsubmission_random');
-        $mform->hideIf('inputfiles','assignsubmission_random_enabled','notchecked');
-       
-         
-        $mform->addElement('filemanager', 'outputfiles', get_string('outputfiles','assignsubmission_random'), null, $fileoptions ); 
-        $mform->addHelpButton('outputfiles', 'outputfiles','assignsubmission_random');
-        $mform->hideIf('outputfiles','assignsubmission_random_enabled','notchecked');
+        $fileoptions = ['subdirs' => 0, 'maxbytes' => $COURSE->maxbytes, 'maxfiles' => ASSIGNSUBMISSION_RANDOM_MAXFILES];
+
+        $label = get_string('inputfiles', 'assignsubmission_random');
+        $mform->addElement('filemanager', 'inputfiles', $label, null, $fileoptions);
+        $mform->addHelpButton('inputfiles', 'inputfiles', 'assignsubmission_random');
+        $mform->hideIf('inputfiles', 'assignsubmission_random_enabled', 'notchecked');
+
+        $label = get_string('outputfiles', 'assignsubmission_random');
+        $mform->addElement('filemanager', 'outputfiles', $label, null, $fileoptions);
+        $mform->addHelpButton('outputfiles', 'outputfiles', 'assignsubmission_random');
+        $mform->hideIf('outputfiles', 'assignsubmission_random_enabled', 'notchecked');
     }
-    
+
     /**
      * Set up the draft file areas before displaying the settings form
-     * @param array $default_values the values to be passed in to the form
+     * @param array $defaultvalues the values to be passed in to the form
      */
-    public function data_preprocessing(&$default_values) { 
-
+    public function data_preprocessing(&$defaultvalues) {
         $context = $this->assignment->get_context();
-    
-        $draftitemid1 = file_get_submitted_draft_itemid('inputfiles');
-        if ($context) {
-            file_prepare_draft_area($draftitemid1, $context->id, 'assignsubmission_random', 'inputfiles', 0, array('subdirs'=>0, 'maxfiles'=>400));
+        $options = ['subdirs' => 0, 'maxfiles' => ASSIGNSUBMISSION_RANDOM_MAXFILES];
+
+        foreach ([ASSIGNSUBMISSION_RANDOM_FILEAREA_IN, ASSIGNSUBMISSION_RANDOM_FILEAREA_OUT] as $filearea) {
+            $draftitemid = file_get_submitted_draft_itemid($filearea);
+            if ($context) {
+                file_prepare_draft_area($draftitemid, $context->id, 'assignsubmission_random', $filearea, 0, $options);
+            }
+            $defaultvalues[$filearea] = $draftitemid;
         }
-        $default_values['inputfiles'] = $draftitemid1;
-    
-        $draftitemid2 = file_get_submitted_draft_itemid('outputfiles');
-        if ($context) {
-            file_prepare_draft_area($draftitemid2, $context->id, 'assignsubmission_random', 'outputfiles', 0, array('subdirs'=>0, 'maxfiles'=>400));
-        }
-        $default_values['outputfiles'] = $draftitemid2;
-    
     }
-    
+
     /**
      * Save the settings for random assignment plugin
      *
@@ -102,296 +97,241 @@ class assign_submission_random extends assign_submission_plugin {
      * @return bool
      */
     public function save_settings(stdClass $data) {
-        $context = $this->assignment->get_context();   
-        $draftitemid1 = $data->inputfiles;
-        $draftitemid2 = $data->outputfiles;
-        
-        if ($draftitemid1) {
-            file_save_draft_area_files($draftitemid1, $context->id, 'assignsubmission_random', 'inputfiles', 0, array('subdirs'=>false, 'maxfiles'=>400));
+        $context = $this->assignment->get_context();
+        $options = ['subdirs' => false, 'maxfiles' => ASSIGNSUBMISSION_RANDOM_MAXFILES];
+
+        foreach ([ASSIGNSUBMISSION_RANDOM_FILEAREA_IN, ASSIGNSUBMISSION_RANDOM_FILEAREA_OUT] as $filearea) {
+            if (!empty($data->$filearea)) {
+                file_save_draft_area_files($data->$filearea, $context->id, 'assignsubmission_random', $filearea, 0, $options);
+            }
         }
-        if ($draftitemid2) {
-            file_save_draft_area_files($draftitemid2, $context->id, 'assignsubmission_random', 'outputfiles', 0, array('subdirs'=>false, 'maxfiles'=>400));
-        }
-       
+
         return true;
-    } 
+    }
+
+    /**
+     * Return the URL of a file in one of the plugin file areas.
+     *
+     * @param string $filearea inputfiles or outputfiles
+     * @param string $filename
+     * @return string
+     */
+    protected function get_file_url($filearea, $filename) {
+        global $CFG;
+        $path = '/' . $this->assignment->get_context()->id . '/assignsubmission_random/' . $filearea . '/' . $filename;
+        return file_encode_url($CFG->wwwroot . '/pluginfile.php', $path);
+    }
+
+    /**
+     * Return the names of all files in one of the plugin file areas.
+     *
+     * @param string $filearea inputfiles or outputfiles
+     * @return string[]
+     */
+    protected function get_area_filenames($filearea) {
+        $fs = get_file_storage();
+        $contextid = $this->assignment->get_context()->id;
+        $files = $fs->get_area_files($contextid, 'assignsubmission_random', $filearea, false, '', false);
+        $names = [];
+        foreach ($files as $file) {
+            $names[] = $file->get_filename();
+        }
+        return $names;
+    }
 
     /**
      * Insert random header if needed (replace the renderer.php hack)
-     * 
-     * @return string output generated 
+     *
+     * @return string output generated
      */
     public function view_header() {
-    
-        // $ĥeader->assign->id = $this->assignment->get_instance()->id;
-        // has_capability('mod/assign:grade', $this->assignment->get_context())
-        // $context->id => $this->assignment->get_context()->id();
-        
-        global $DB, $CFG, $USER;        
-        
-        $o = '';
+        global $DB, $USER;
 
-        // Ak je povolene zadanie typu Random 
-        // If the type Random is enabled
-        $plugin_random = $DB->get_record('assign_plugin_config', array('assignment' => $this->assignment->get_instance()->id, 'plugin' => 'random'), 'value');
-        
-        // Kontrola priradenia/Priradenie suboru studentovi (ucitelovi sa subor nepriraduje)
-        // Check/assign file to student (not to teacher)
-        if($plugin_random->value && !has_capability('mod/assign:grade', $this->assignment->get_context())) {
- 
-            // nacitanie informacii o ulozenych suboroch so zadaniami
-            // read information about stored files with assignments
-            $fs = get_file_storage();
-            $context = $this->assignment->get_context();
-            $files = $fs->get_area_files($context->id, 'assignsubmission_random', 'inputfiles', false, '', false);
-    
-            // ak existuju subory so zadaniami
-            // if there are assignment files
-            if($files) {
-                // zistenie uz priradenych suborov z vybraneho adresara
-                // find files already assigned
-                $file_array_db = array();
-                $records = $DB->get_records('assignsubmission_random', array('assignment' => $this->assignment->get_instance()->id));     
-                if ($records) {
-                    foreach ($records as $records_value) {
-                        if($records_value->file_assignment)  // este sa na to pozri a uprav to
-                            $file_array_db[] = $records_value->file_assignment;
-                    }
-                }
-    
-                // user's group. Initialized here because we will maybee need it a different point.
-                $user_groups  = [];
-
-                // zistenie, ci je priradeny subor daneho zadania uzivatelovi 
-                // find whether the current user has a file
-                if ($this->assignment->get_instance()->teamsubmission){
-                    // submission by groups
-
-                    $grouping = $this->assignment->get_instance()->teamsubmissiongroupingid;
-                    $user_groups = groups_get_all_groups($this->assignment->get_course()->id, $USER->id, $grouping);
-
-                    // user must belong to a group, and only one group
-                    if (count($user_groups) == 0 or count($user_groups) > 1){
-                        $notification = new \core\output\notification(get_string('multipleteams_desc', 'assignsubmission_random'), 'error');
-                        $notification->set_show_closebutton(false);
-                        return $this->assignment->get_renderer()->render($notification);
-                    }
-
-                    $record = $DB->get_record('assignsubmission_random', array('assignment' => $this->assignment->get_instance()->id, 'groupid' => current($user_groups)->id));
-
-
-                } else {
-                    // submission by user
-                    $record = $DB->get_record('assignsubmission_random', array('assignment' => $this->assignment->get_instance()->id, 'userid' => $USER->id));
-                }
-    
-                if(!isset($record->file_assignment)) {
-                    // ak nie je priradeny subor, vyhlada volny a priradi ho (vlozenim do DB)
-                    // if not file is assigned, find a free one, assign it (by SQL insert)
-                   	$file_array = array();
-                    $fs = get_file_storage();
-                    $files = $fs->get_area_files($context->id, 'assignsubmission_random', 'inputfiles', false, '', false);
-                    if (!empty($files)) {
-                        foreach ($files as $f) {
-                            $file_array[] = $f->get_filename();
-                        }    
-                    }  
-
-                  	// ziskanie rozdielov poli suborov v DB a v adresari - vysledok je pole suborov, ktore este neboli priradene
-                  	// difference between file array and DB - files not yet assigned
-                  	$file_array_diff = array_diff ($file_array, $file_array_db);
-                  	
-                  	$file_select = '';
-                  	if(count($file_array_diff)) {
-                        // ak nie je pole prazdne, potom vyber subor, ktory je prvym prvkom pola
-                        // if array not empty, select its first element
-                        $keys = array_keys($file_array_diff); // keys of array elements
-                        $file_select = $file_array_diff[$keys[0]];
-                  	} else {
-                        // ak je pole prazdne, t.j. vsetky subory uz boli priradene, potom sa priraduju subory nahodne
-                        // nahodny vyber prvku
-                        // if is array empty (all files assigned), make random assigment
-                        // random selection
-                        $item_random = intval(rand(0, count($file_array)-1));
-                        $file_select = $file_array[$item_random];
-                    }
-
-                  	if($file_select) {
-                  	    // zistenie, ci je uz nejaky zaznam v tabulke mdl_assignsubmission_random
-                          // find if there are records in table mdl_assignsubmission_random
-                        if ($this->assignment->get_instance()->teamsubmission){ 
-                            $record = $DB->get_record('assignsubmission_random', array('assignment' => $this->assignment->get_instance()->id, 'groupid' => current($user_groups)->id));
-                        } else {
-                            $record = $DB->get_record('assignsubmission_random', array('assignment' => $this->assignment->get_instance()->id, 'userid' => $USER->id));
-                        }
-                        
-                        if(!$record) {
-                            // ak neexistuje zaznam v tabulke mdl_assignsubmission_random => urob iba insert do mdl_assignsubmission_random
-                            // if no record in mdl_assignsubmission_random => do only insert to mdl_assignsubmission_random
-                  	        $data_insert = new stdClass();
-                            $data_insert->userid          = $USER->id;
-                            $data_insert->assignment      = $this->assignment->get_instance()->id;
-                            $data_insert->file_assignment = $file_select;
-                            $data_insert->date_save       = time();
-
-                            if ($this->assignment->get_instance()->teamsubmission){ 
-                                $data_insert->userid          = 0;
-                                $data_insert->groupid = current($user_groups)->id;
-
-                            } else {
-                                $data_insert->userid          = $USER->id;
-                                $data_insert->groupid          = 0;
-                            }
-
-                            $DB->insert_record('assignsubmission_random', $data_insert);
-                        } 
-                  	}
-                }
-            }   
-        } 
-        
-        if($plugin_random->value) { 
-            $o .= "<div class='box generalbox boxaligncenter boxwidthnormal' id='random_assignment_list'>\n";
-
-            if(has_capability('mod/assign:grade', $this->assignment->get_context())) {
-
-                $fs = get_file_storage();
-
-                $files = $fs->get_area_files($this->assignment->get_context()->id, 'assignsubmission_random', 'inputfiles', false, '', false);
-                $url_list_in = array();
-                if (!empty($files)) {
-                    foreach ($files as $f) {
-                        $url = file_encode_url($CFG->wwwroot.'/pluginfile.php', '/'.$this->assignment->get_context()->id.'/assignsubmission_random/inputfiles/'.$f->get_filename());
-                        $url_list_in[] = '<li><a href="'.s($url).'">'.s($f->get_filename()).'</a></li>';
-                    }    
-                } 
-                
-                $files = $fs->get_area_files($this->assignment->get_context()->id, 'assignsubmission_random', 'outputfiles', false, '', false);
-                $url_list_out = array();
-                if (!empty($files)) {
-                    foreach ($files as $f) {
-                        $url = file_encode_url($CFG->wwwroot.'/pluginfile.php', '/'.$this->assignment->get_context()->id.'/assignsubmission_random/outputfiles/'.$f->get_filename());
-                        $url_list_out[] = '<li><a href="'.s($url).'">'.s($f->get_filename()).'</a></li>';
-                    }    
-                } 
-
-                if($url_list_in || $url_list_out) {
-                    //$o .= "<script type='text/javascript' src='http://ajax.googleapis.com/ajax/libs/jquery/1.10.2/jquery.min.js'></script>\n";
-                    $o .= "<script type='text/javascript'>\n";
-                    $o .= "function cca_show_hide() {\n";
-                    $o .= "  if(document.getElementById('cca_show_hide').checked)\n";
-                    $o .= "    document.getElementById('id_cca_show_hide').style.display = 'block';\n";
-                    $o .= "  else\n";
-                    $o .= "    document.getElementById('id_cca_show_hide').style.display = 'none';\n";
-                    $o .= "}\n";
-                    $o .= "</script>\n";
-                    $o .= "<div><input type='checkbox' id='cca_show_hide' value='1' onclick='cca_show_hide()' /> ".get_string('show_hide', 'assignsubmission_random')."</div>\n";
-                    $o .= "<div id='id_cca_show_hide' style='display: none'>\n";
-                    $o .= "<table class='boxaligncenter'>\n";
-                    $o .= "<tr>\n";
-                }
-
-                if($url_list_in) {
-                    asort($url_list_in);
-                    $o .= "<td>\n";
-                    $o .= "<p>".get_string('assignments', 'assignsubmission_random').":</p>\n";
-                    $o .= "<ol>";
-                    $o .= implode("",$url_list_in);
-                    $o .= "</ol>\n";
-                    $o .= "</td>\n";
-                }
-                
-                if($url_list_out) {
-                    asort($url_list_out);
-                    $o .= "<td>\n";
-                    $o .= "<p>".get_string('solutions', 'assignsubmission_random').":</p>\n";
-                    $o .= "<ol>";
-                    $o .= implode("",$url_list_out);
-                    $o .= "</ol>\n";
-                    $o .= "</td>\n";
-                }
-
-                if($url_list_in || $url_list_out) {
-                    $o .= "</tr>";
-                    $o .= "</table>";
-                    $o .= "</div>";
-                }
-            }
-            else
-            {    
-                $instance = $this->assignment->get_instance();
-                $record = false;
-                if ($instance->teamsubmission) {
-                    $groups = groups_get_all_groups($this->assignment->get_course()->id, $USER->id, $instance->teamsubmissiongroupingid);
-                    if (count($groups) == 1) {
-                        $record = $DB->get_record('assignsubmission_random', array('assignment' => $instance->id, 'groupid' => reset($groups)->id));
-                    }
-                } else {
-                    $record = $DB->get_record('assignsubmission_random', array('assignment' => $instance->id, 'userid' => $USER->id));
-                }
-                if($record)
-                    $filename = $record->file_assignment;
-                else
-                    $filename = '';
-                if($filename) {
-                    $url = file_encode_url($CFG->wwwroot.'/pluginfile.php', '/'.$this->assignment->get_context()->id.'/assignsubmission_random/inputfiles/'.$filename); 
-                    $o .= get_string('getassignment','assignsubmission_random','<a href="'.s($url).'" target="_blank">'.get_string('getassignmenttext','assignsubmission_random').'</a>');
-                }
-            }
-            $o .= "\n</div>";
+        if (!$this->is_enabled()) {
+            return '';
         }
+
+        $instance = $this->assignment->get_instance();
+        $cangrade = has_capability('mod/assign:grade', $this->assignment->get_context());
+
+        // Find the group of the student in team mode: it must be exactly one group.
+        $groupid = 0;
+        if (!$cangrade && $instance->teamsubmission) {
+            $courseid = $this->assignment->get_course()->id;
+            $groups = groups_get_all_groups($courseid, $USER->id, $instance->teamsubmissiongroupingid);
+            if (count($groups) != 1) {
+                $message = get_string('multipleteams_desc', 'assignsubmission_random');
+                $notification = new \core\output\notification($message, 'error');
+                $notification->set_show_closebutton(false);
+                return $this->assignment->get_renderer()->render($notification);
+            }
+            $groupid = reset($groups)->id;
+        }
+
+        if (!$cangrade) {
+            // Assign a file to the student or team if not done yet (teachers get no file).
+            $this->assign_file($USER->id, $groupid);
+        }
+
+        $o = "<div class='box generalbox boxaligncenter boxwidthnormal' id='random_assignment_list'>\n";
+        if ($cangrade) {
+            $o .= $this->render_teacher_file_list();
+        } else {
+            if ($instance->teamsubmission) {
+                $conditions = ['assignment' => $instance->id, 'groupid' => $groupid];
+            } else {
+                $conditions = ['assignment' => $instance->id, 'userid' => $USER->id];
+            }
+            $filename = $DB->get_field('assignsubmission_random', 'file_assignment', $conditions);
+            if ($filename) {
+                $url = $this->get_file_url(ASSIGNSUBMISSION_RANDOM_FILEAREA_IN, $filename);
+                $link = '<a href="' . s($url) . '" target="_blank">' .
+                    get_string('getassignmenttext', 'assignsubmission_random') . '</a>';
+                $o .= get_string('getassignment', 'assignsubmission_random', $link);
+            }
+        }
+        $o .= "\n</div>";
 
         return $o;
     }
 
-   /**
-    * display AJAX based comment in the submission status table
-    *
-    * @param stdClass $submission
-    * @param bool $showviewlink - If the comments are long this is set to true so they can be shown in a separate page
-    * @return string
-    */
-   public function view_summary(stdClass $submission, & $showviewlink) {
-        global $CFG, $DB, $USER;
-        
-        $showviewlink = false;
-        $context = $this->assignment->get_context();
-        $link = '';
-        $url_assignment = '';
-        $url_solution = '';
+    /**
+     * Assign an assignment file to a student or team if none is assigned yet.
+     *
+     * Files not assigned to anybody are used first; when all files are taken,
+     * a random file is chosen.
+     *
+     * @param int $userid the student
+     * @param int $groupid the team in team mode, 0 otherwise
+     * @return void
+     */
+    protected function assign_file($userid, $groupid) {
+        global $DB;
 
-        if ($this->assignment->get_instance()->teamsubmission){ 
-            $record = $DB->get_record('assignsubmission_random', array('assignment' => $this->assignment->get_instance()->id, 'groupid' => $submission->groupid));
+        $instance = $this->assignment->get_instance();
+        $filenames = $this->get_area_filenames(ASSIGNSUBMISSION_RANDOM_FILEAREA_IN);
+        if (!$filenames) {
+            return;
+        }
+
+        if ($instance->teamsubmission) {
+            $conditions = ['assignment' => $instance->id, 'groupid' => $groupid];
         } else {
-            $record = $DB->get_record('assignsubmission_random', array('assignment' => $submission->assignment, 'userid' => $submission->userid) );
+            $conditions = ['assignment' => $instance->id, 'userid' => $userid];
         }
-        
-        if($record)  {
-            if($record->file_assignment) {
-                $url_assignment = file_encode_url($CFG->wwwroot.'/pluginfile.php', '/'.$context->id.'/assignsubmission_random/inputfiles/'.$record->file_assignment);
-                $url_solution = file_encode_url($CFG->wwwroot.'/pluginfile.php', '/'.$context->id.'/assignsubmission_random/outputfiles/'.$record->file_assignment);
-            }
-            if(has_capability('mod/assign:grade', $context) && $record->file_assignment) {
-                $link .= '<ul>';
-                if($url_assignment) {
-                    $link .= '<li>'.get_string('responsefilesassignment','assignsubmission_random').'<a href="'.s($url_assignment).'" target="_blank">'.s($record->file_assignment).'</a></li>';
-                    // Ak existuje aj subor s riesenim - zobraz ho 
-                    $fs = get_file_storage();                    
-                    $fullpath = '/'.$context->id.'/assignsubmission_random/outputfiles/0/'.$record->file_assignment;
-                    if($file = $fs->get_file_by_hash(sha1($fullpath))) {
-                        $link .= '<li>'.get_string('responsefilessolution','assignsubmission_random').'<a href="'.s($url_solution).'" target="_blank">'.s($record->file_assignment).'</a></li>';  
-                    }
-                }                             
-                $link .= '</ul>';                                  
-            }
-            else {
-                if($url_assignment)
-                    $link .= '<a href="'.s($url_assignment).'">'.s($record->file_assignment).'</a>';  
+        if ($DB->record_exists('assignsubmission_random', $conditions)) {
+            return;
+        }
+
+        // Files already assigned to someone.
+        $assigned = [];
+        foreach ($DB->get_records('assignsubmission_random', ['assignment' => $instance->id]) as $record) {
+            if ($record->file_assignment) {
+                $assigned[] = $record->file_assignment;
             }
         }
+
+        $free = array_values(array_diff($filenames, $assigned));
+        if ($free) {
+            $selected = $free[0];
+        } else {
+            $selected = $filenames[rand(0, count($filenames) - 1)];
+        }
+
+        $record = new stdClass();
+        $record->assignment = $instance->id;
+        $record->userid = $instance->teamsubmission ? 0 : $userid;
+        $record->groupid = $instance->teamsubmission ? $groupid : 0;
+        $record->file_assignment = $selected;
+        $record->date_save = time();
+        $DB->insert_record('assignsubmission_random', $record);
+    }
+
+    /**
+     * Render the collapsible list of all assignment and solution files for teachers.
+     *
+     * @return string HTML
+     */
+    protected function render_teacher_file_list() {
+        $lists = [];
+        $areas = [
+            ASSIGNSUBMISSION_RANDOM_FILEAREA_IN => 'assignments',
+            ASSIGNSUBMISSION_RANDOM_FILEAREA_OUT => 'solutions',
+        ];
+        foreach ($areas as $filearea => $title) {
+            $items = [];
+            foreach ($this->get_area_filenames($filearea) as $filename) {
+                $url = $this->get_file_url($filearea, $filename);
+                $items[] = '<li><a href="' . s($url) . '">' . s($filename) . '</a></li>';
+            }
+            if ($items) {
+                asort($items);
+                $lists[] = "<td>\n<p>" . get_string($title, 'assignsubmission_random') . ":</p>\n<ol>" .
+                    implode('', $items) . "</ol>\n</td>\n";
+            }
+        }
+        if (!$lists) {
+            return '';
+        }
+
+        $o = "<script type='text/javascript'>\n";
+        $o .= "function cca_show_hide() {\n";
+        $o .= "  if(document.getElementById('cca_show_hide').checked)\n";
+        $o .= "    document.getElementById('id_cca_show_hide').style.display = 'block';\n";
+        $o .= "  else\n";
+        $o .= "    document.getElementById('id_cca_show_hide').style.display = 'none';\n";
+        $o .= "}\n";
+        $o .= "</script>\n";
+        $o .= "<div><input type='checkbox' id='cca_show_hide' value='1' onclick='cca_show_hide()' /> " .
+            get_string('show_hide', 'assignsubmission_random') . "</div>\n";
+        $o .= "<div id='id_cca_show_hide' style='display: none'>\n";
+        $o .= "<table class='boxaligncenter'>\n<tr>\n";
+        $o .= implode('', $lists);
+        $o .= "</tr></table></div>";
+        return $o;
+    }
+
+    /**
+     * Show the assigned file (and for teachers the solution) in the submission status table
+     *
+     * @param stdClass $submission
+     * @param bool $showviewlink - If the comments are long this is set to true so they can be shown in a separate page
+     * @return string
+     */
+    public function view_summary(stdClass $submission, &$showviewlink) {
+        global $DB;
+
+        $showviewlink = false;
+        $instance = $this->assignment->get_instance();
+        if ($instance->teamsubmission) {
+            $conditions = ['assignment' => $instance->id, 'groupid' => $submission->groupid];
+        } else {
+            $conditions = ['assignment' => $submission->assignment, 'userid' => $submission->userid];
+        }
+        $filename = $DB->get_field('assignsubmission_random', 'file_assignment', $conditions);
+        if (!$filename) {
+            return '';
+        }
+
+        $urlassignment = $this->get_file_url(ASSIGNSUBMISSION_RANDOM_FILEAREA_IN, $filename);
+        $context = $this->assignment->get_context();
+        if (!has_capability('mod/assign:grade', $context)) {
+            return '<a href="' . s($urlassignment) . '">' . s($filename) . '</a>';
+        }
+
+        $link = '<ul><li>' . get_string('responsefilesassignment', 'assignsubmission_random') .
+            '<a href="' . s($urlassignment) . '" target="_blank">' . s($filename) . '</a></li>';
+        // Show the solution if a solution file with the same name exists.
+        $fs = get_file_storage();
+        if ($fs->file_exists($context->id, 'assignsubmission_random', ASSIGNSUBMISSION_RANDOM_FILEAREA_OUT, 0, '/', $filename)) {
+            $urlsolution = $this->get_file_url(ASSIGNSUBMISSION_RANDOM_FILEAREA_OUT, $filename);
+            $link .= '<li>' . get_string('responsefilessolution', 'assignsubmission_random') .
+                '<a href="' . s($urlsolution) . '" target="_blank">' . s($filename) . '</a></li>';
+        }
+        $link .= '</ul>';
         return $link;
-    } 
-    
+    }
+
     /**
      * The assignment has been deleted - cleanup
      *
@@ -399,18 +339,18 @@ class assign_submission_random extends assign_submission_plugin {
      */
     public function delete_instance() {
         global $DB;
-        // will throw exception on failure
-        $DB->delete_records('assignsubmission_random', array('assignment'=>$this->assignment->get_instance()->id));
+        // Throws an exception on failure.
+        $DB->delete_records('assignsubmission_random', ['assignment' => $this->assignment->get_instance()->id]);
 
         return true;
     }
-   
+
     /**
      * Always return false because only active if exist submission
      * @param stdClass $submission
      * @return bool
      */
-    public function is_empty(stdClass $submission) {      
+    public function is_empty(stdClass $submission) {
         return false;
     }
 
@@ -429,7 +369,7 @@ class assign_submission_random extends assign_submission_plugin {
      * @return bool|string 'true' if OK to proceed with submission, otherwise a
      *                        a message to display to the user
      */
-    public function is_open($userid=0) {
+    public function is_open($userid = 0) {
         return true;
     }
 
@@ -440,6 +380,6 @@ class assign_submission_random extends assign_submission_plugin {
      * @return array names of the fileareas, can be an empty array
      */
     public function get_config_file_areas() {
-        return array('outputfiles','inputfiles');
+        return ['outputfiles', 'inputfiles'];
     }
 }

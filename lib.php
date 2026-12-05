@@ -15,21 +15,19 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * This file contains the definition for the library class for the random 
+ * This file contains the definition for the library class for the random
  *  assignment plugin
- * 
- * This class provides all the functionality for the new assign module.  
+ *
+ * This class provides all the functionality for the new assign module.
  *
  * @package   assignsubmission_random
  * @copyright 2012 KIRP FCHPT STU in Bratislava {@link http://kirp.chtf.stuba.sk}
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Serves assignment submissions and other files.
  *
- * @global stdClass USER
  * @param mixed $course course or id of the course
  * @param mixed $cm course module or id of the course module
  * @param context $context
@@ -43,10 +41,10 @@ function assignsubmission_random_pluginfile($course, $cm, context $context, $fil
 
     if ($context->contextlevel != CONTEXT_MODULE) {
         return false;
-    }  
-    
+    }
+
     if ($filearea == 'inputfiles') {
-        // Inputfiles
+        // Assignment files.
         require_login($course, false, $cm);
 
         $itemid = 0;
@@ -56,31 +54,33 @@ function assignsubmission_random_pluginfile($course, $cm, context $context, $fil
             require_capability('mod/assign:submit', $context);
 
             // Students may only download the file assigned to them (or to their team).
-            $assign = $DB->get_record('assign', array('id' => $cm->instance),
-                'id, teamsubmission, teamsubmissiongroupingid', MUST_EXIST);
+            $assign = $DB->get_record(
+                'assign',
+                ['id' => $cm->instance],
+                'id, teamsubmission, teamsubmissiongroupingid',
+                MUST_EXIST
+            );
             if ($assign->teamsubmission) {
                 $groups = groups_get_all_groups($course->id, $USER->id, $assign->teamsubmissiongroupingid);
                 if (count($groups) != 1) {
                     return false;
                 }
-                $conditions = array('assignment' => $assign->id, 'groupid' => reset($groups)->id);
+                $conditions = ['assignment' => $assign->id, 'groupid' => reset($groups)->id];
             } else {
-                $conditions = array('assignment' => $assign->id, 'userid' => $USER->id);
+                $conditions = ['assignment' => $assign->id, 'userid' => $USER->id];
             }
             $assigned = $DB->get_field('assignsubmission_random', 'file_assignment', $conditions);
             if ($assigned === false || $assigned !== $filename) {
                 return false;
             }
         }
-
-    } elseif ($filearea == 'outputfiles') {
-        // Outputfiles
+    } else if ($filearea == 'outputfiles') {
+        // Solution files (teachers only).
         require_login($course, false, $cm);
         require_capability('mod/assign:grade', $context);
-        
+
         $itemid = 0;
         $filename = array_pop($args);
-
     } else {
          return false;
     }
@@ -88,7 +88,7 @@ function assignsubmission_random_pluginfile($course, $cm, context $context, $fil
     if (empty($args)) {
         $filepath = '/';
     } else {
-        $filepath = '/'.implode('/', $args).'/';
+        $filepath = '/' . implode('/', $args) . '/';
     }
 
     $fs = get_file_storage();

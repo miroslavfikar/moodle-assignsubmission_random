@@ -16,7 +16,7 @@
 
 /**
  * This file contains the class for restore of this submission plugin
- * 
+ *
  * @package assignsubmission_random
  * @copyright 2012 Paul Nicholls
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -30,33 +30,23 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_assignsubmission_random_subplugin extends restore_subplugin {
-
-    ////////////////////////////////////////////////////////////////////////////
-    // mappings of XML paths to the processable methods
-    ////////////////////////////////////////////////////////////////////////////
-
     /**
      * Returns the paths to be handled by the subplugin at workshop level
      * @return array
      */
     protected function define_submission_subplugin_structure() {
 
-        $paths = array();
+        $paths = [];
 
         $elename = $this->get_namefor('submission');
-        $elepath = $this->get_pathfor('/submission_random'); // we used get_recommended_name() so this works
+        $elepath = $this->get_pathfor('/submission_random'); // The backup uses get_recommended_name(), so this works.
         $paths[] = new restore_path_element($elename, $elepath);
 
-        return $paths; // And we return the interesting paths
+        return $paths; // Return the paths to process.
     }
-
-    ////////////////////////////////////////////////////////////////////////////
-    // defined path elements are dispatched to the following methods
-    ////////////////////////////////////////////////////////////////////////////
 
     /**
      * Processes one submission_file element
-     * @global moodle_database $DB
      * @param mixed $data
      * @return void
      */
@@ -87,13 +77,12 @@ class restore_assignsubmission_random_subplugin extends restore_subplugin {
             return;
         }
 
-        $exist = $DB->record_exists('assignsubmission_random', array('assignment' => $data->assignment,
-            'userid' => $data->userid, 'groupid' => $data->groupid));
+        $exist = $DB->record_exists('assignsubmission_random', ['assignment' => $data->assignment,
+            'userid' => $data->userid, 'groupid' => $data->groupid]);
         if (!$exist) {
             unset($data->id);
             $DB->insert_record('assignsubmission_random', $data);
         }
         // The assignment and solution files are config file areas, restored by mod_assign itself.
     }
-
 }

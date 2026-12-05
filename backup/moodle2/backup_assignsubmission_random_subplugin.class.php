@@ -16,13 +16,11 @@
 
 /**
  * This file contains the class for backup of this submission plugin
- * 
+ *
  * @package assignsubmission_random
  * @copyright 2012 Paul Nicholls
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
-defined('MOODLE_INTERNAL') || die();
 
 /**
  * Provides the information to backup submission files
@@ -34,9 +32,8 @@ defined('MOODLE_INTERNAL') || die();
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class backup_assignsubmission_random_subplugin extends backup_subplugin {
-
     /**
-     * 
+     *
      * Returns the subplugin information to attach to submission element
      * @return backup_subplugin_element
      */
@@ -45,8 +42,11 @@ class backup_assignsubmission_random_subplugin extends backup_subplugin {
         // Create XML elements.
         $subplugin = $this->get_subplugin_element(); // Virtual optigroup element.
         $subpluginwrapper = new backup_nested_element($this->get_recommended_name());
-        $subpluginelement = new backup_nested_element('submission_random', null,
-            array('userid', 'groupid', 'file_assignment', 'date_save'));
+        $subpluginelement = new backup_nested_element(
+            'submission_random',
+            null,
+            ['userid', 'groupid', 'file_assignment', 'date_save']
+        );
 
         // Connect XML elements into the tree.
         $subplugin->add_child($subpluginwrapper);
@@ -60,7 +60,7 @@ class backup_assignsubmission_random_subplugin extends backup_subplugin {
                  WHERE ar.assignment = ? AND asub.id = ?
                    AND ((COALESCE(ar.groupid, 0) = 0 AND ar.userid > 0 AND ar.userid = asub.userid)
                      OR (ar.groupid > 0 AND asub.userid = 0 AND ar.groupid = asub.groupid))";
-        $subpluginelement->set_source_sql($sql, array(backup::VAR_ACTIVITYID, backup::VAR_PARENTID));
+        $subpluginelement->set_source_sql($sql, [backup::VAR_ACTIVITYID, backup::VAR_PARENTID]);
 
         $subpluginelement->annotate_ids('user', 'userid');
         $subpluginelement->annotate_ids('group', 'groupid');
@@ -70,5 +70,4 @@ class backup_assignsubmission_random_subplugin extends backup_subplugin {
 
         return $subplugin;
     }
-    
 }

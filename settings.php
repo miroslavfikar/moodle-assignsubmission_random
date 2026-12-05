@@ -22,8 +22,4 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-
-// Note this is on by default
-
-// Sem sa vkladaju defaultne nastavenia, ktore sa zobrazia napr. hned po/pri instalacii
-
+// The plugin has no admin settings.
